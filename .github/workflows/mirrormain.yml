@@ -1,0 +1,32 @@
+name: Mirror Docker Image
+
+on:
+  workflow_dispatch:   # 手动触发时也能输入变量
+    inputs:
+      SOURCE_IMAGE:
+        description: "源镜像 (例如 nginx:latest)"
+        required: true
+        default: "nginx:latest"
+      TARGET_IMAGE:
+        description: "目标镜像 (例如 myname/nginx:latest)"
+        required: true
+        default: "myname/nginx:latest"
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    env:
+      SOURCE_IMAGE: ${{ github.event.inputs.SOURCE_IMAGE }}
+      TARGET_IMAGE: ${{ github.event.inputs.TARGET_IMAGE }}
+    steps:
+      - name: Login to Docker Hub
+        run: echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
+
+      - name: Pull source image
+        run: docker pull $SOURCE_IMAGE
+
+      - name: Retag image
+        run: docker tag $SOURCE_IMAGE $TARGET_IMAGE
+
+      - name: Push to my Docker Hub
+        run: docker push $TARGET_IMAGE
